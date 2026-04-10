@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef } from "react";
 import {
   BarChart,
   Bar,
@@ -7,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Cell,
 } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -26,6 +26,21 @@ const BAR_COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#06b
 
 export default function SourceCountryChart({ data, title = "Top Source Countries" }: SourceCountryChartProps) {
   const sorted = [...data].sort((a, b) => b.count - a.count).slice(0, 12);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState({ w: 0, h: 256 });
+
+  useEffect(() => {
+    function measure() {
+      if (containerRef.current) {
+        const { width } = containerRef.current.getBoundingClientRect();
+        if (width > 0) setDims({ w: Math.floor(width), h: 256 });
+      }
+    }
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (containerRef.current) ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <Card>
@@ -33,9 +48,9 @@ export default function SourceCountryChart({ data, title = "Top Source Countries
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={sorted} layout="vertical" margin={{ top: 5, right: 5, left: 5, bottom: 0 }}>
+        <div ref={containerRef} style={{ width: "100%", height: 256 }}>
+          {dims.w > 0 && (
+            <BarChart data={sorted} layout="vertical" width={dims.w} height={dims.h} margin={{ top: 5, right: 5, left: 5, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
               <XAxis
                 type="number"
@@ -66,7 +81,7 @@ export default function SourceCountryChart({ data, title = "Top Source Countries
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>

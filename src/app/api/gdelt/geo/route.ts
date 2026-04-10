@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { countryToCoords } from "@/lib/gdelt/geocode";
+import { waitForSlot } from "@/lib/gdelt/rate-limiter";
 
 const GDELT_DOC_URL = "https://api.gdeltproject.org/api/v2/doc/doc";
 
@@ -33,6 +34,7 @@ export async function GET(request: NextRequest) {
       sort: "DateDesc",
     });
 
+    await waitForSlot();
     const upstream = await fetch(`${GDELT_DOC_URL}?${params.toString()}`);
 
     if (!upstream.ok) {

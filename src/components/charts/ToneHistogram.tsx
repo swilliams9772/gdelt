@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef } from "react";
 import {
   BarChart,
   Bar,
@@ -7,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Cell,
 } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -32,15 +32,31 @@ function binColor(bin: number): string {
 }
 
 export default function ToneHistogram({ data, title = "Tone Distribution" }: ToneHistogramProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState({ w: 0, h: 256 });
+
+  useEffect(() => {
+    function measure() {
+      if (containerRef.current) {
+        const { width } = containerRef.current.getBoundingClientRect();
+        if (width > 0) setDims({ w: Math.floor(width), h: 256 });
+      }
+    }
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (containerRef.current) ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+        <div ref={containerRef} style={{ width: "100%", height: 256 }}>
+          {dims.w > 0 && (
+            <BarChart data={data} width={dims.w} height={dims.h} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis
                 dataKey="bin"
@@ -71,7 +87,7 @@ export default function ToneHistogram({ data, title = "Tone Distribution" }: Ton
                 ))}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>

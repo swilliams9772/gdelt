@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef } from "react";
 import {
   BarChart,
   Bar,
@@ -7,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   Cell,
 } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -25,6 +25,21 @@ interface StationChartProps {
 
 export default function StationChart({ data, title = "Mentions by Station" }: StationChartProps) {
   const sorted = [...data].sort((a, b) => b.value - a.value).slice(0, 15);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+
+  useEffect(() => {
+    function measure() {
+      if (containerRef.current) {
+        const { width } = containerRef.current.getBoundingClientRect();
+        if (width > 0) setW(Math.floor(width));
+      }
+    }
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (containerRef.current) ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <Card>
@@ -32,9 +47,9 @@ export default function StationChart({ data, title = "Mentions by Station" }: St
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={sorted} layout="vertical" margin={{ top: 5, right: 15, left: 5, bottom: 0 }}>
+        <div ref={containerRef} style={{ width: "100%", height: 320 }}>
+          {w > 0 && (
+            <BarChart data={sorted} layout="vertical" width={w} height={320} margin={{ top: 5, right: 15, left: 5, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
               <XAxis
                 type="number"
@@ -71,7 +86,7 @@ export default function StationChart({ data, title = "Mentions by Station" }: St
                 })}
               </Bar>
             </BarChart>
-          </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>

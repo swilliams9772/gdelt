@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { waitForSlot } from "@/lib/gdelt/rate-limiter";
 
 const GDELT_TV_URL = "https://api.gdeltproject.org/api/v2/tv/tv";
 
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
   if (!params.has("mode")) params.set("mode", "TimelineVol");
 
   try {
+    await waitForSlot();
     const upstream = await fetch(`${GDELT_TV_URL}?${params.toString()}`);
 
     if (!upstream.ok) {

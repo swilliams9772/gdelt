@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect, useRef } from "react";
 import {
   LineChart,
   Line,
@@ -8,7 +9,6 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
-  ResponsiveContainer,
 } from "recharts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
@@ -23,15 +23,31 @@ interface ToneTrendProps {
 }
 
 export default function ToneTrend({ data, title = "Sentiment Trend" }: ToneTrendProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState({ w: 0, h: 256 });
+
+  useEffect(() => {
+    function measure() {
+      if (containerRef.current) {
+        const { width } = containerRef.current.getBoundingClientRect();
+        if (width > 0) setDims({ w: Math.floor(width), h: 256 });
+      }
+    }
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (containerRef.current) ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+        <div ref={containerRef} style={{ width: "100%", height: 256 }}>
+          {dims.w > 0 && (
+            <LineChart data={data} width={dims.w} height={dims.h} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
               <XAxis
                 dataKey="date"
@@ -64,7 +80,7 @@ export default function ToneTrend({ data, title = "Sentiment Trend" }: ToneTrend
                 activeDot={{ r: 4, fill: "#a855f7", stroke: "#0a0a0f", strokeWidth: 2 }}
               />
             </LineChart>
-          </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>
